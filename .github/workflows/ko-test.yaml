@@ -1,0 +1,9 @@
+name: Køtest
+on:
+  pull_request:
+    types: [opened, synchronize, closed]
+permissions:
+  contents: read
+jobs:
+  ko:
+    uses: ./.github/workflows/ko-test-kalt.yaml

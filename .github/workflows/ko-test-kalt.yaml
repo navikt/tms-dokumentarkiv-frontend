@@ -1,0 +1,25 @@
+name: Køtest kalt
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  vent:
+    name: Vent
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ko-test-${{ github.repository }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Vis hva som kjører
+        env:
+          ACTION: ${{ github.event.action }}
+          MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          echo "event=$GITHUB_EVENT_NAME action=$ACTION merged=$MERGED"
+          echo "ref=$GITHUB_REF sha=$GITHUB_SHA run=$GITHUB_RUN_ID"
+          date -u +%H:%M:%S
+      - name: Vent
+        run: sleep 75
