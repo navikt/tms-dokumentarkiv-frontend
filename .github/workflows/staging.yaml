@@ -1,40 +1,43 @@
 name: Staging
+
+run-name: "Staging: ${{ github.event_name == 'pull_request' && format('pull_request {0} #{1}', github.event.action, github.event.pull_request.number) || github.event_name }}"
+
 on:
   pull_request:
-    types: [labeled, synchronize, reopened]
-  pull_request_target:
-    types: [labeled, unlabeled, closed]
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,22,37,52 5-16 * * 1-5"
   workflow_dispatch:
-permissions:
-  contents: read
-  id-token: write
-  packages: write
-  pull-requests: write
-  issues: write
-  deployments: write
-  actions: write
+
+permissions: {}
+
 jobs:
   staging:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name != 'workflow_dispatch' &&
-       !(github.event_name == 'pull_request_target' && github.event.action == 'labeled') &&
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       !(github.event.action == 'closed' && github.event.pull_request.merged) &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.type != 'Bot' &&
        (github.event.label.name == 'staging' ||
         (github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
          contains(github.event.pull_request.labels.*.name, 'staging'))))
-    uses: navikt/tms-deploy/.github/workflows/staging-v1.yaml@staging-v1
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+      pull-requests: write
+      issues: write
+      deployments: write
+    uses: navikt/tms-deploy/.github/workflows/staging-v1.yaml@0935e452932d32f840945cfbea4dc05f390e80b2
     with:
       app-name: tms-dokumentarkiv
       staging-app: tms-dokumentarkiv-staging
       staging-url: https://min-side-staging.ansatt.dev.nav.no/dokumentarkiv
       display-name: Dokumentarkiv
-    secrets: inherit
-  staging-konflikt:
-    if: >-
-      github.event_name == 'pull_request_target' && github.event.action == 'labeled' &&
-      github.event.label.name == 'staging' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.type != 'Bot'
-    uses: navikt/tms-deploy/.github/workflows/staging-conflict-v1.yaml@staging-v1
+    secrets:
+      READER_TOKEN: ${{ secrets.READER_TOKEN }}
+      ASTRO_KEY: ${{ secrets.ASTRO_KEY }}
+      NAIS_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.NAIS_WORKLOAD_IDENTITY_PROVIDER }}
