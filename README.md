@@ -54,3 +54,4 @@ Kjør `pnpm run` for en oppdatert oversikt over kommandoer for utvikling, byggin
 Spørsmål kan stilles i [#team-minside på Slack](https://nav-it.slack.com/app_redirect?channel=team-minside).
 Testlinje for staging-piloten (A).
 Testlinje for staging-piloten (A2).
+Testlinje for staging-piloten (A3).
