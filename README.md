@@ -55,3 +55,4 @@ Spørsmål kan stilles i [#team-minside på Slack](https://nav-it.slack.com/app_
 Testlinje for staging-piloten (A).
 Testlinje for staging-piloten (A2).
 Testlinje for staging-piloten (A3).
+Testlinje for staging-piloten (A4).
