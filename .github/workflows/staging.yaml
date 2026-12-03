@@ -31,7 +31,7 @@ jobs:
       pull-requests: write
       issues: write
       deployments: write
-    uses: navikt/tms-deploy/.github/workflows/staging-v1.yaml@0935e452932d32f840945cfbea4dc05f390e80b2
+    uses: navikt/tms-deploy/.github/workflows/staging-v1.yaml@main
     with:
       app-name: tms-dokumentarkiv
       staging-app: tms-dokumentarkiv-staging
