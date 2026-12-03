@@ -22,19 +22,24 @@ import useSWR from "swr";
 import useSWRImmutable from "swr/immutable";
 import styles from "./SelectFullmakt.module.css";
 
-type fullmaktsGiverConfig = {
+type Representasjonstype = "Fullmakt" | "Verge";
+
+type Representert = {
   navn: string;
   ident: string;
+  typer: Array<Representasjonstype>;
 };
 
 export interface Fullmakter {
   navn: string;
   ident: string;
-  fullmaktsGivere: Array<fullmaktsGiverConfig>;
+  representerte: Array<Representert>;
 }
 
 export interface FullmaktInfoProps {
   viserRepresentertesData: boolean;
+  forholdstype: Representasjonstype | null;
+  forholdstyper: Array<Representasjonstype> | null;
   representertNavn: string;
   representertIdent: string;
 }
@@ -93,9 +98,13 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     return null;
   }
 
-  const hasFullmakter = fullmakter && fullmakter.fullmaktsGivere.length > 0;
+  const representerte = fullmakter?.representerte ?? [];
+  const hasRepresenterte = representerte.length > 0;
+  const hasFullmakter = representerte.some((representert) =>
+    representert.typer.includes("Fullmakt"),
+  );
 
-  if (!hasFullmakter) {
+  if (!hasRepresenterte) {
     return (
       <BodyShort size="medium" className={styles.heading} aria-live="polite">
         {text.representasjonStandardTekst[language] + fullmakter?.navn + ". "}
@@ -127,8 +136,19 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     };
     let nedtrekksliste = [originalUser];
 
-    fullmakter?.fullmaktsGivere?.map((fullmaktsGiver) => {
-      const user = { navn: fullmaktsGiver.navn, ident: fullmaktsGiver.ident };
+    representerte.forEach((representert) => {
+      const harFullmakt = representert.typer.includes("Fullmakt");
+      const harVerge = representert.typer.includes("Verge");
+      const forhold =
+        harFullmakt && harVerge
+          ? text.representasjonFullmaktOgVergemal[language]
+          : harVerge
+            ? text.representasjonVergemal[language]
+            : text.representasjonFullmakt[language];
+      const user = {
+        navn: representert.navn + forhold,
+        ident: representert.ident,
+      };
       nedtrekksliste = [...nedtrekksliste, user];
     });
 
@@ -139,16 +159,12 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
 
   return (
     <>
-      {hasFullmakter ? (
+      {hasRepresenterte ? (
         <div className={styles.container}>
           <Select
             className={styles.select}
             label={text.representasjonLabel[language]}
-            value={
-              fullmaktInfo?.representertIdent === null
-                ? ""
-                : fullmaktInfo?.representertIdent
-            }
+            value={fullmaktInfo?.representertIdent ?? ""}
             onChange={handleSelectChange}
             onClick={() =>
               logCustomEvent("nedtrekksliste åpnet", {
@@ -165,20 +181,22 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
                 </option>
               ))}
           </Select>
-          <a
-            href={pdlFullmaktUrl}
-            className={styles.lenke}
-            onClick={() =>
-              logNavigere({
-                komponent: "Lenke",
-                kategori: "Digital fullmakt innsynslenke",
-                lenketekst: text.representasjonLenkeTekst["nb"],
-                destinasjon: pdlFullmaktUrl,
-              })
-            }
-          >
-            {text.representasjonLenkeTekst[language]}
-          </a>
+          {hasFullmakter && (
+            <a
+              href={pdlFullmaktUrl}
+              className={styles.lenke}
+              onClick={() =>
+                logNavigere({
+                  komponent: "Lenke",
+                  kategori: "Digital fullmakt innsynslenke",
+                  lenketekst: text.representasjonLenkeTekst["nb"],
+                  destinasjon: pdlFullmaktUrl,
+                })
+              }
+            >
+              {text.representasjonLenkeTekst[language]}
+            </a>
+          )}
         </div>
       ) : null}
       {fullmaktInfo?.viserRepresentertesData && (
