@@ -4,24 +4,17 @@
   "representerte": [
     {
       "ident": "345678901",
-      "typer": [
-        "Fullmakt"
-      ],
+      "typer": ["Fullmakt"],
       "navn": "Amir Amiresen"
     },
     {
       "ident": "12345",
-      "typer": [
-        "Fullmakt",
-        "Verge"
-      ],
+      "typer": ["Fullmakt", "Verge"],
       "navn": "Sergio Sergiozen"
     },
     {
       "ident": "567890123",
-      "typer": [
-        "Verge"
-      ],
+      "typer": ["Verge"],
       "navn": "Vera Vergehaversen"
     }
   ]

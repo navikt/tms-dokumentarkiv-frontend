@@ -211,6 +211,19 @@ describe("SelectFullmakt", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("should show the fullmakt link when only some representerte have fullmakt", () => {
+    swrData[getFullmaktForhold] = {
+      ...fullmakter,
+      representerte: [...fullmakter.representerte, vergehaver],
+    };
+
+    render(<SelectFullmakt language="nb" />);
+
+    expect(
+      screen.getByRole("link", { name: text.representasjonLenkeTekst["nb"] }),
+    ).toBeInTheDocument();
+  });
+
   it("should show the fullmakt link when a representert has both fullmakt and vergemål", () => {
     swrData[getFullmaktForhold] = { ...fullmakter, representerte: [begge] };
 
@@ -280,7 +293,10 @@ describe("SelectFullmakt", () => {
   });
 
   it("should show nothing to choose when representerte is missing", () => {
-    swrData[getFullmaktForhold] = { navn: "Ola Nordmann", ident: "11111111111" };
+    swrData[getFullmaktForhold] = {
+      navn: "Ola Nordmann",
+      ident: "11111111111",
+    };
 
     render(<SelectFullmakt language="nb" />);
 

@@ -164,9 +164,7 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
           <Select
             className={styles.select}
             label={text.representasjonLabel[language]}
-            value={
-              fullmaktInfo?.representertIdent ?? ""
-            }
+            value={fullmaktInfo?.representertIdent ?? ""}
             onChange={handleSelectChange}
             onClick={() =>
               logCustomEvent("nedtrekksliste åpnet", {
