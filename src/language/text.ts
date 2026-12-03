@@ -62,6 +62,11 @@ export const text = {
     nn: " (verjemål)",
     en: " (guardianship)",
   },
+  representasjonFullmaktOgVergemal: {
+    nb: " (fullmakt og vergemål)",
+    nn: " (fullmakt og verjemål)",
+    en: " (power of attorney and guardianship)",
+  },
   representasjonLenkeTekst: {
     nb: "Se digitale fullmakter",
     nn: "Sjå digitale fullmakter",

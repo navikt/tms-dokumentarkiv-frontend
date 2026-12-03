@@ -24,22 +24,22 @@ import styles from "./SelectFullmakt.module.css";
 
 type Representasjonstype = "Fullmakt" | "Verge";
 
-type fullmaktsGiverConfig = {
+type Representert = {
   navn: string;
   ident: string;
-  type: Representasjonstype;
+  typer: Array<Representasjonstype>;
 };
 
 export interface Fullmakter {
   navn: string;
   ident: string;
-  fullmaktsGivere: Array<fullmaktsGiverConfig>;
-  verger: Array<fullmaktsGiverConfig>;
+  representerte: Array<Representert>;
 }
 
 export interface FullmaktInfoProps {
   viserRepresentertesData: boolean;
   forholdstype: Representasjonstype | null;
+  forholdstyper: Array<Representasjonstype> | null;
   representertNavn: string;
   representertIdent: string;
 }
@@ -84,8 +84,7 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
   }, [fullmaktInfo]);
 
   const handleSelectChange = async (event: ChangeEvent<HTMLSelectElement>) => {
-    const [ident, type] = event.target.value.split(":");
-    await postUser({ ident, type });
+    await postUser({ ident: event.target.value });
     mutateJournalposter();
     mutateUser();
   };
@@ -99,9 +98,11 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     return null;
   }
 
-  const hasFullmakter = fullmakter && fullmakter.fullmaktsGivere.length > 0;
-  const hasVerger = fullmakter && fullmakter.verger.length > 0;
-  const hasRepresenterte = hasFullmakter || hasVerger;
+  const representerte = fullmakter?.representerte ?? [];
+  const hasRepresenterte = representerte.length > 0;
+  const hasFullmakter = representerte.some((representert) =>
+    representert.typer.includes("Fullmakt"),
+  );
 
   if (!hasRepresenterte) {
     return (
@@ -135,18 +136,18 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     };
     let nedtrekksliste = [originalUser];
 
-    fullmakter?.fullmaktsGivere?.forEach((fullmaktsGiver) => {
+    representerte.forEach((representert) => {
+      const harFullmakt = representert.typer.includes("Fullmakt");
+      const harVerge = representert.typer.includes("Verge");
+      const forhold =
+        harFullmakt && harVerge
+          ? text.representasjonFullmaktOgVergemal[language]
+          : harVerge
+            ? text.representasjonVergemal[language]
+            : text.representasjonFullmakt[language];
       const user = {
-        navn: fullmaktsGiver.navn + text.representasjonFullmakt[language],
-        ident: `${fullmaktsGiver.ident}:${fullmaktsGiver.type}`,
-      };
-      nedtrekksliste = [...nedtrekksliste, user];
-    });
-
-    fullmakter?.verger?.forEach((vergehaver) => {
-      const user = {
-        navn: vergehaver.navn + text.representasjonVergemal[language],
-        ident: `${vergehaver.ident}:${vergehaver.type}`,
+        navn: representert.navn + forhold,
+        ident: representert.ident,
       };
       nedtrekksliste = [...nedtrekksliste, user];
     });
@@ -164,9 +165,7 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
             className={styles.select}
             label={text.representasjonLabel[language]}
             value={
-              fullmaktInfo?.representertIdent
-                ? `${fullmaktInfo.representertIdent}:${fullmaktInfo.forholdstype}`
-                : ""
+              fullmaktInfo?.representertIdent ?? ""
             }
             onChange={handleSelectChange}
             onClick={() =>

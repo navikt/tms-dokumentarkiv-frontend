@@ -37,13 +37,22 @@ import SelectFullmakt from "@src/components/representasjon/SelectFullmakt";
 const fullmakter = {
   navn: "Ola Nordmann",
   ident: "11111111111",
-  fullmaktsGivere: [
-    { navn: "Kari Nordmann", ident: "22222222222", type: "Fullmakt" },
+  representerte: [
+    { navn: "Kari Nordmann", ident: "22222222222", typer: ["Fullmakt"] },
   ],
-  verger: [],
 };
 
-const vergehaver = { navn: "Per Hansen", ident: "33333333333", type: "Verge" };
+const vergehaver = {
+  navn: "Per Hansen",
+  ident: "33333333333",
+  typer: ["Verge"],
+};
+
+const begge = {
+  navn: "Liv Larsen",
+  ident: "44444444444",
+  typer: ["Fullmakt", "Verge"],
+};
 
 const fetchMock = vi.fn();
 
@@ -63,7 +72,7 @@ describe("SelectFullmakt", () => {
   });
 
   it("should log navigere with the href for the sosialhjelp link without fullmakter", () => {
-    swrData[getFullmaktForhold] = { ...fullmakter, fullmaktsGivere: [] };
+    swrData[getFullmaktForhold] = { ...fullmakter, representerte: [] };
 
     render(<SelectFullmakt language="nb" />);
 
@@ -105,6 +114,7 @@ describe("SelectFullmakt", () => {
     swrData[getFullmaktInfoUrl] = {
       viserRepresentertesData: true,
       forholdstype: "Fullmakt",
+      forholdstyper: ["Fullmakt"],
       representertNavn: "Kari Nordmann",
       representertIdent: "22222222222",
     };
@@ -141,8 +151,11 @@ describe("SelectFullmakt", () => {
     );
   });
 
-  it("should list fullmakter before vergemål with the relation after each name", () => {
-    swrData[getFullmaktForhold] = { ...fullmakter, verger: [vergehaver] };
+  it("should list each representert once in the given order with the relation after the name", () => {
+    swrData[getFullmaktForhold] = {
+      ...fullmakter,
+      representerte: [begge, ...fullmakter.representerte, vergehaver],
+    };
 
     render(<SelectFullmakt language="nb" />);
 
@@ -150,13 +163,17 @@ describe("SelectFullmakt", () => {
 
     expect(options).toEqual([
       "Ola Nordmann (Deg)",
+      "Liv Larsen (fullmakt og vergemål)",
       "Kari Nordmann (fullmakt)",
       "Per Hansen (vergemål)",
     ]);
   });
 
   it("should show the relation in the selected language", () => {
-    swrData[getFullmaktForhold] = { ...fullmakter, verger: [vergehaver] };
+    swrData[getFullmaktForhold] = {
+      ...fullmakter,
+      representerte: [...fullmakter.representerte, vergehaver, begge],
+    };
 
     const { unmount } = render(<SelectFullmakt language="nn" />);
 
@@ -164,6 +181,7 @@ describe("SelectFullmakt", () => {
       "Ola Nordmann (Deg)",
       "Kari Nordmann (fullmakt)",
       "Per Hansen (verjemål)",
+      "Liv Larsen (fullmakt og verjemål)",
     ]);
 
     unmount();
@@ -173,14 +191,14 @@ describe("SelectFullmakt", () => {
       "Ola Nordmann (You)",
       "Kari Nordmann (power of attorney)",
       "Per Hansen (guardianship)",
+      "Liv Larsen (power of attorney and guardianship)",
     ]);
   });
 
   it("should show the nedtrekksliste without the fullmakt link for a user with only vergemål", () => {
     swrData[getFullmaktForhold] = {
       ...fullmakter,
-      fullmaktsGivere: [],
-      verger: [vergehaver],
+      representerte: [vergehaver],
     };
 
     render(<SelectFullmakt language="nb" />);
@@ -193,13 +211,23 @@ describe("SelectFullmakt", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("should post ident and type when a vergemål is selected", () => {
-    swrData[getFullmaktForhold] = { ...fullmakter, verger: [vergehaver] };
+  it("should show the fullmakt link when a representert has both fullmakt and vergemål", () => {
+    swrData[getFullmaktForhold] = { ...fullmakter, representerte: [begge] };
+
+    render(<SelectFullmakt language="nb" />);
+
+    expect(
+      screen.getByRole("link", { name: text.representasjonLenkeTekst["nb"] }),
+    ).toBeInTheDocument();
+  });
+
+  it("should post only the ident when a representert is selected", () => {
+    swrData[getFullmaktForhold] = { ...fullmakter, representerte: [begge] };
 
     render(<SelectFullmakt language="nb" />);
 
     const option = screen.getByRole<HTMLOptionElement>("option", {
-      name: "Per Hansen (vergemål)",
+      name: "Liv Larsen (fullmakt og vergemål)",
     });
     fireEvent.change(screen.getByRole("combobox"), {
       target: { value: option.value },
@@ -208,26 +236,7 @@ describe("SelectFullmakt", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe(postUserUrl);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      ident: "33333333333",
-      type: "Verge",
-    });
-  });
-
-  it("should post ident and type when a fullmakt is selected", () => {
-    swrData[getFullmaktForhold] = fullmakter;
-
-    render(<SelectFullmakt language="nb" />);
-
-    const option = screen.getByRole<HTMLOptionElement>("option", {
-      name: "Kari Nordmann (fullmakt)",
-    });
-    fireEvent.change(screen.getByRole("combobox"), {
-      target: { value: option.value },
-    });
-
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      ident: "22222222222",
-      type: "Fullmakt",
+      ident: "44444444444",
     });
   });
 
@@ -248,30 +257,34 @@ describe("SelectFullmakt", () => {
     });
   });
 
-  it("should select the row with the same forholdstype when a person is both fullmaktsgiver and vergehaver", () => {
+  it("should keep the representert selected when the person has both fullmakt and vergemål", () => {
     swrData[getFullmaktForhold] = {
       ...fullmakter,
-      verger: [{ ...vergehaver, navn: "Kari Nordmann", ident: "22222222222" }],
+      representerte: [...fullmakter.representerte, begge],
     };
     swrData[getFullmaktInfoUrl] = {
       viserRepresentertesData: true,
-      forholdstype: "Verge",
-      representertNavn: "Kari Nordmann",
-      representertIdent: "22222222222",
+      forholdstype: "Fullmakt",
+      forholdstyper: ["Fullmakt", "Verge"],
+      representertNavn: "Liv Larsen",
+      representertIdent: "44444444444",
     };
 
     render(<SelectFullmakt language="nb" />);
 
     expect(
       screen.getByRole<HTMLOptionElement>("option", {
-        name: "Kari Nordmann (vergemål)",
+        name: "Liv Larsen (fullmakt og vergemål)",
       }).selected,
     ).toBe(true);
-    expect(
-      screen.getByRole<HTMLOptionElement>("option", {
-        name: "Kari Nordmann (fullmakt)",
-      }).selected,
-    ).toBe(false);
+  });
+
+  it("should show nothing to choose when representerte is missing", () => {
+    swrData[getFullmaktForhold] = { navn: "Ola Nordmann", ident: "11111111111" };
+
+    render(<SelectFullmakt language="nb" />);
+
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("should use the repr endpoints", () => {

@@ -59,7 +59,9 @@ test.describe("Dokumentarkiv-forsiden", () => {
 });
 
 test.describe("Representasjon", () => {
-  test("viser fullmakter og vergemål i nedtrekkslisten", async ({ page }) => {
+  test("viser hver representert én gang med forholdet i nedtrekkslisten", async ({
+    page,
+  }) => {
     const dokumentarkiv = new DokumentarkivPage(page);
     await dokumentarkiv.goto();
 
@@ -67,13 +69,13 @@ test.describe("Representasjon", () => {
       dokumentarkiv.representasjonSelect.getByRole("option"),
     ).toHaveText([
       "Dag Helge Daghelgesen (Deg)",
-      "Sergio Sergiozen (fullmakt)",
       "Amir Amiresen (fullmakt)",
+      "Sergio Sergiozen (fullmakt og vergemål)",
       "Vera Vergehaversen (vergemål)",
     ]);
   });
 
-  test("sender ident og type når et vergemål velges", async ({ page }) => {
+  test("sender bare ident når en representert velges", async ({ page }) => {
     const dokumentarkiv = new DokumentarkivPage(page);
     await dokumentarkiv.goto();
     await expect(dokumentarkiv.representasjonSelect).toBeVisible();
@@ -89,7 +91,6 @@ test.describe("Representasjon", () => {
 
     expect((await request).postDataJSON()).toEqual({
       ident: "567890123",
-      type: "Verge",
     });
   });
 });

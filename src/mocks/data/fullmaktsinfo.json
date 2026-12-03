@@ -1,6 +1,10 @@
 {
   "viserRepresentertesData": true,
   "forholdstype": "Fullmakt",
+  "forholdstyper": [
+    "Fullmakt",
+    "Verge"
+  ],
   "representertNavn": "Sergio Sergiozen",
   "representertIdent": "12345"
 }
