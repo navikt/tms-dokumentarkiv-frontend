@@ -1,14 +1,21 @@
 {
   "navn": "Dag Helge Daghelgesen",
   "ident": "123456789",
-  "fullmaktsGivere": [
+  "representerte": [
     {
-      "navn": "Sergio Sergiozen",
-      "ident": "12345"
+      "ident": "345678901",
+      "typer": ["Fullmakt"],
+      "navn": "Amir Amiresen"
     },
     {
-      "navn": "Amir Amiresen",
-      "ident": "345678901"
+      "ident": "12345",
+      "typer": ["Fullmakt", "Verge"],
+      "navn": "Sergio Sergiozen"
+    },
+    {
+      "ident": "567890123",
+      "typer": ["Verge"],
+      "navn": "Vera Vergehaversen"
     }
   ]
 }
