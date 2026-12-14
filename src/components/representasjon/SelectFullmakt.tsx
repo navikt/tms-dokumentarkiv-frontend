@@ -38,11 +38,25 @@ export interface Fullmakter {
 
 export interface FullmaktInfoProps {
   viserRepresentertesData: boolean;
-  forholdstype: Representasjonstype | null;
-  forholdstyper: Array<Representasjonstype> | null;
-  representertNavn: string;
-  representertIdent: string;
+  representertNavn: string | null;
+  representertIdent: string | null;
 }
+
+const forholdTekst = (
+  typer: Array<Representasjonstype>,
+  language: Language,
+) => {
+  const harFullmakt = typer.includes("Fullmakt");
+  const harVerge = typer.includes("Verge");
+
+  if (harFullmakt && harVerge) {
+    return text.representasjonFullmaktOgVergemal[language];
+  }
+  if (harVerge) {
+    return text.representasjonVergemal[language];
+  }
+  return text.representasjonFullmakt[language];
+};
 
 const SelectFullmakt = ({ language }: { language: Language }) => {
   const {
@@ -129,76 +143,56 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     );
   }
 
-  const genererListe = () => {
-    const originalUser = {
+  const nedtrekksliste = [
+    {
       navn: fullmakter?.navn + text.representasjonDeg[language],
       ident: fullmakter?.ident,
-    };
-    let nedtrekksliste = [originalUser];
-
-    representerte.forEach((representert) => {
-      const harFullmakt = representert.typer.includes("Fullmakt");
-      const harVerge = representert.typer.includes("Verge");
-      const forhold =
-        harFullmakt && harVerge
-          ? text.representasjonFullmaktOgVergemal[language]
-          : harVerge
-            ? text.representasjonVergemal[language]
-            : text.representasjonFullmakt[language];
-      const user = {
-        navn: representert.navn + forhold,
-        ident: representert.ident,
-      };
-      nedtrekksliste = [...nedtrekksliste, user];
-    });
-
-    return nedtrekksliste;
-  };
-
-  const nedtrekksliste = genererListe();
+    },
+    ...representerte.map((representert) => ({
+      navn: representert.navn + forholdTekst(representert.typer, language),
+      ident: representert.ident,
+    })),
+  ];
 
   return (
     <>
-      {hasRepresenterte ? (
-        <div className={styles.container}>
-          <Select
-            className={styles.select}
-            label={text.representasjonLabel[language]}
-            value={fullmaktInfo?.representertIdent ?? ""}
-            onChange={handleSelectChange}
+      <div className={styles.container}>
+        <Select
+          className={styles.select}
+          label={text.representasjonLabel[language]}
+          value={fullmaktInfo?.representertIdent ?? ""}
+          onChange={handleSelectChange}
+          onClick={() =>
+            logCustomEvent("nedtrekksliste åpnet", {
+              komponentId: "Nedtrekksliste",
+              kontekst: "Representasjon",
+            })
+          }
+          aria-controls="journalpostliste"
+        >
+          {nedtrekksliste.map((user) => (
+            <option key={user.ident} value={user.ident}>
+              {user.navn}
+            </option>
+          ))}
+        </Select>
+        {hasFullmakter && (
+          <a
+            href={pdlFullmaktUrl}
+            className={styles.lenke}
             onClick={() =>
-              logCustomEvent("nedtrekksliste åpnet", {
-                komponentId: "Nedtrekksliste",
-                kontekst: "Representasjon",
+              logNavigere({
+                komponent: "Lenke",
+                kategori: "Digital fullmakt innsynslenke",
+                lenketekst: text.representasjonLenkeTekst["nb"],
+                destinasjon: pdlFullmaktUrl,
               })
             }
-            aria-controls="journalpostliste"
           >
-            {fullmakter &&
-              nedtrekksliste?.map((user) => (
-                <option key={user.ident} value={user.ident}>
-                  {user.navn}
-                </option>
-              ))}
-          </Select>
-          {hasFullmakter && (
-            <a
-              href={pdlFullmaktUrl}
-              className={styles.lenke}
-              onClick={() =>
-                logNavigere({
-                  komponent: "Lenke",
-                  kategori: "Digital fullmakt innsynslenke",
-                  lenketekst: text.representasjonLenkeTekst["nb"],
-                  destinasjon: pdlFullmaktUrl,
-                })
-              }
-            >
-              {text.representasjonLenkeTekst[language]}
-            </a>
-          )}
-        </div>
-      ) : null}
+            {text.representasjonLenkeTekst[language]}
+          </a>
+        )}
+      </div>
       {fullmaktInfo?.viserRepresentertesData && (
         <Heading
           className={styles.representasjonsHeading}
