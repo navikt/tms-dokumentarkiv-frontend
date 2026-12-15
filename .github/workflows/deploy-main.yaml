@@ -17,5 +17,5 @@ jobs:
     uses: navikt/tms-deploy/.github/workflows/astro-deploy-v1.yaml@main
     with:
       app-name: "tms-dokumentarkiv"
-      clusters: '["prod-gcp"]'
+      clusters: '["dev-gcp", "prod-gcp"]'
     secrets: inherit
