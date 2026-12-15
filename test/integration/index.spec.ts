@@ -58,6 +58,43 @@ test.describe("Dokumentarkiv-forsiden", () => {
   });
 });
 
+test.describe("Representasjon", () => {
+  test("viser hver representert én gang med forholdet i nedtrekkslisten", async ({
+    page,
+  }) => {
+    const dokumentarkiv = new DokumentarkivPage(page);
+    await dokumentarkiv.goto();
+
+    await expect(
+      dokumentarkiv.representasjonSelect.getByRole("option"),
+    ).toHaveText([
+      "Dag Helge Daghelgesen (Deg)",
+      "Amir Amiresen (fullmakt)",
+      "Sergio Sergiozen (fullmakt og vergemål)",
+      "Vera Vergehaversen (vergemål)",
+    ]);
+  });
+
+  test("sender bare ident når en representert velges", async ({ page }) => {
+    const dokumentarkiv = new DokumentarkivPage(page);
+    await dokumentarkiv.goto();
+    await expect(dokumentarkiv.representasjonSelect).toBeVisible();
+
+    const request = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        request.url().endsWith("/mine-saker-api/repr/representert"),
+    );
+    await dokumentarkiv.representasjonSelect.selectOption({
+      label: "Vera Vergehaversen (vergemål)",
+    });
+
+    expect((await request).postDataJSON()).toEqual({
+      ident: "567890123",
+    });
+  });
+});
+
 test.describe("Språkstøtte", () => {
   test("viser engelsk innhold på /en", async ({ page }) => {
     const dokumentarkiv = new DokumentarkivPage(page, "en");

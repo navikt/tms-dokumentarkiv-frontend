@@ -22,22 +22,41 @@ import useSWR from "swr";
 import useSWRImmutable from "swr/immutable";
 import styles from "./SelectFullmakt.module.css";
 
-type fullmaktsGiverConfig = {
+type Representasjonstype = "Fullmakt" | "Verge";
+
+type Representert = {
   navn: string;
   ident: string;
+  typer: Array<Representasjonstype>;
 };
 
 export interface Fullmakter {
   navn: string;
   ident: string;
-  fullmaktsGivere: Array<fullmaktsGiverConfig>;
+  representerte: Array<Representert>;
 }
 
 export interface FullmaktInfoProps {
   viserRepresentertesData: boolean;
-  representertNavn: string;
-  representertIdent: string;
+  representertNavn: string | null;
+  representertIdent: string | null;
 }
+
+const forholdTekst = (
+  typer: Array<Representasjonstype>,
+  language: Language,
+) => {
+  const harFullmakt = typer.includes("Fullmakt");
+  const harVerge = typer.includes("Verge");
+
+  if (harFullmakt && harVerge) {
+    return text.representasjonFullmaktOgVergemal[language];
+  }
+  if (harVerge) {
+    return text.representasjonVergemal[language];
+  }
+  return text.representasjonFullmakt[language];
+};
 
 const SelectFullmakt = ({ language }: { language: Language }) => {
   const {
@@ -93,9 +112,13 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     return null;
   }
 
-  const hasFullmakter = fullmakter && fullmakter.fullmaktsGivere.length > 0;
+  const representerte = fullmakter?.representerte ?? [];
+  const hasRepresenterte = representerte.length > 0;
+  const hasFullmakter = representerte.some((representert) =>
+    representert.typer.includes("Fullmakt"),
+  );
 
-  if (!hasFullmakter) {
+  if (!hasRepresenterte) {
     return (
       <BodyShort size="medium" className={styles.heading} aria-live="polite">
         {text.representasjonStandardTekst[language] + fullmakter?.navn + ". "}
@@ -120,51 +143,40 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
     );
   }
 
-  const genererListe = () => {
-    const originalUser = {
+  const nedtrekksliste = [
+    {
       navn: fullmakter?.navn + text.representasjonDeg[language],
       ident: fullmakter?.ident,
-    };
-    let nedtrekksliste = [originalUser];
-
-    fullmakter?.fullmaktsGivere?.map((fullmaktsGiver) => {
-      const user = { navn: fullmaktsGiver.navn, ident: fullmaktsGiver.ident };
-      nedtrekksliste = [...nedtrekksliste, user];
-    });
-
-    return nedtrekksliste;
-  };
-
-  const nedtrekksliste = genererListe();
+    },
+    ...representerte.map((representert) => ({
+      navn: representert.navn + forholdTekst(representert.typer, language),
+      ident: representert.ident,
+    })),
+  ];
 
   return (
     <>
-      {hasFullmakter ? (
-        <div className={styles.container}>
-          <Select
-            className={styles.select}
-            label={text.representasjonLabel[language]}
-            value={
-              fullmaktInfo?.representertIdent === null
-                ? ""
-                : fullmaktInfo?.representertIdent
-            }
-            onChange={handleSelectChange}
-            onClick={() =>
-              logCustomEvent("nedtrekksliste åpnet", {
-                komponentId: "Nedtrekksliste",
-                kontekst: "Representasjon",
-              })
-            }
-            aria-controls="journalpostliste"
-          >
-            {fullmakter &&
-              nedtrekksliste?.map((user) => (
-                <option key={user.ident} value={user.ident}>
-                  {user.navn}
-                </option>
-              ))}
-          </Select>
+      <div className={styles.container}>
+        <Select
+          className={styles.select}
+          label={text.representasjonLabel[language]}
+          value={fullmaktInfo?.representertIdent ?? ""}
+          onChange={handleSelectChange}
+          onClick={() =>
+            logCustomEvent("nedtrekksliste åpnet", {
+              komponentId: "Nedtrekksliste",
+              kontekst: "Representasjon",
+            })
+          }
+          aria-controls="journalpostliste"
+        >
+          {nedtrekksliste.map((user) => (
+            <option key={user.ident} value={user.ident}>
+              {user.navn}
+            </option>
+          ))}
+        </Select>
+        {hasFullmakter && (
           <a
             href={pdlFullmaktUrl}
             className={styles.lenke}
@@ -179,8 +191,8 @@ const SelectFullmakt = ({ language }: { language: Language }) => {
           >
             {text.representasjonLenkeTekst[language]}
           </a>
-        </div>
-      ) : null}
+        )}
+      </div>
       {fullmaktInfo?.viserRepresentertesData && (
         <Heading
           className={styles.representasjonsHeading}
